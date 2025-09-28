@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ULO Ai - Chatbot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght+400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Global & Theme Variables (Updated for more color) */
+        :root {
+            --bg-dark: #1a1b26; /* Main Background - Deep Blue/Black */
+            --sidebar-dark: #161722; /* Sidebar Color - Even Darker */
+            --container-dark: #20222e; /* Chat Container */
+            --header-dark: #161722;
+            --input-dark: #2b2e3a; /* Input field */
+            --text-light: #f0f0f0; /* Light text */
+            --text-medium: #a0a0a0;
+            --user-message: #4c5c96; /* User message - Soft Indigo */
+            --bot-message: #2b2e3a; /* Bot message - Darker Blue/Gray */
+            --accent-color: #ff6347; /* Primary Accent - Tomato Red/Orange */
+            --accent-hover: #e5533d;
+            --error-bg: #c62828;
+            --error-text: #ffcdd2;
+            --active-item: #2b2e3a; /* Active chat/menu item */
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-dark); 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            color: var(--text-light);
+        }
+
+        /* Full Screen Chat Layout */
+        #main-app-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            max-width: 1200px;
+            max-height: 100vh;
+            background-color: var(--container-dark);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Sidebar Styles (History/New Chat) */
+        #sidebar {
+            width: 250px;
+            background-color: var(--sidebar-dark);
+            padding: 20px 10px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #3d4045;
+            z-index: 50; 
+            transition: transform 0.3s ease-in-out;
+        }
+
+        .logo {
+            font-size: 1.8em;
+            font-weight: 600;
+            color: var(--accent-color); /* Logo color using accent */
+            margin-bottom: 25px;
+            padding-left: 10px;
+            letter-spacing: 1px;
+        }
+        
+        .history-title {
+            padding-left: 10px;
+            color: var(--text-medium);
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .sidebar-button, .chat-item {
+            width: 100%;
+            padding: 12px 10px;
+            margin-bottom: 8px;
+            background-color: transparent;
+            border: none;
+            color: var(--text-light);
+            text-align: left;
+            font-size: 1em;
+            font-weight: 500;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        #new-chat-button {
+            background-color: var(--accent-color);
+            color: white;
+        }
+        
+        #new-chat-button:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .sidebar-button:not(#new-chat-button):hover, .chat-item:hover {
+            background-color: var(--input-dark);
+        }
+        
+        .sidebar-button span, .chat-item span {
+            font-size: 1.2em;
+        }
+        
+        .chat-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        /* Main Chat Area */
+        #chat-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .chat-header {
+            background-color: var(--header-dark);
+            padding: 15px 20px;
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: 600;
+            color: var(--text-light);
+            border-bottom: 1px solid var(--input-dark);
+            position: relative;
+        }
+        
+        /* New Menu/Arrow Button (Hamburger Icon) */
+        #menu-toggle-button {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--accent-color);
+            font-size: 1.5em;
+            cursor: pointer;
+            padding: 5px;
+            display: none; 
+            z-index: 60;
+        }
+        
+        .chat-messages {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            scroll-behavior: smooth;
+        }
+
+        /* Message Styling */
+        .message {
+            max-width: 80%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            line-height: 1.5;
+            animation: fadeIn 0.5s ease-in-out;
+            position: relative;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        a {
+            color: var(--accent-color);
+            text-decoration: none;
+        }
+        
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .user-message {
+            background-color: var(--user-message); 
+            color: var(--text-light);
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+        }
+
+        .bot-message {
+            background-color: var(--bot-message); 
+            color: var(--text-light);
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        /* Input and Button Styles */
+        .tts-button {
+            background: none;
+            border: none;
+            font-size: 1.2em;
+            cursor: pointer;
+            color: var(--text-medium);
+            padding: 0;
+            margin-left: 10px;
+            transition: color 0.2s ease;
+        }
+        .tts-button:hover {
+            color: var(--accent-color);
+        }
+
+        .chat-input-container {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid var(--input-dark);
+            background-color: var(--header-dark);
+            align-items: center;
+        }
+
+        .chat-input {
+            flex-grow: 1;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 25px;
+            outline: none;
+            font-size: 1em;
+            background-color: var(--input-dark);
+            color: var(--text-light);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        .send-button {
+            padding: 15px 30px;
+            margin-left: 12px;
+            border: none;
+            background-color: var(--accent-color); 
+            color: white;
+            border-radius: 25px;
+            cursor: pointer;
+            outline: none;
+            font-size: 1em;
+            font-weight: 600;
+            transition: background-color 0.3s ease;
+        }
+        
+        .send-button:hover {
+            background-color: var(--accent-hover);
+        }
+        
+        .upload-button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.8em;
+            color: var(--text-medium); 
+            margin-right: 10px;
+            transition: color 0.3s ease;
+        }
+        .upload-button:hover {
+            color: var(--accent-color);
+        }
+
+        .image-preview {
+            max-width: 100px;
+            max-height: 100px;
+            margin: 10px 15px 10px auto;
+            border-radius: 8px;
+            border: 2px solid var(--accent-color);
+            display: none;
+        }
+        
+        .disclaimer {
+            font-size: 0.8em;
+            color: #fff;
+            background-color: var(--error-bg);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: block;
+            align-self: center;
+            max-width: 90%;
+        }
+
+        /* Setup/Settings Modal */
+        #settings-modal, #setup-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none; 
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background-color: var(--container-dark);
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            text-align: center;
+        }
+        
+        .modal-content h1, .modal-content h2 {
+            color: var(--accent-color);
+        }
+        
+        .api-input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border: 1px solid var(--accent-color);
+            border-radius: 8px;
+            background-color: var(--input-dark);
+            color: var(--text-light);
+            box-sizing: border-box;
+        }
+        
+        .connect-button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--accent-color);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .connect-button:hover {
+            background-color: var(--accent-hover);
+        }
+        
+        /* --- Mobile Responsiveness --- */
+        @media (max-width: 768px) {
+            #main-app-container {
+                width: 100vw;
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            #menu-toggle-button {
+                display: block;
+            }
+            
+            #sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                height: 100vh;
+                transform: translateX(-100%);
+                box-shadow: 5px 0 15px rgba(0, 0, 0, 0.7);
+                width: 250px; 
+            }
+            
+            #sidebar.open {
+                transform: translateX(0);
+            }
+            
+            #overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 40;
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="setup-container">
+        <div class="modal-content">
+            <h1>ULO Ai Setup</h1>
+            <p>चैट शुरू करने के लिए, अपनी Google Gemini API key नीचे डालें।</p>
+            <input type="text" id="api-key-input-setup" class="api-input" 
+                   value="AIzaSyA8-w2oTf_l9TL8tsC3_UMaJN8xoapUmio" 
+                   placeholder="अपनी Google Gemini API key यहाँ डालें...">
+            <button id="connect-button-setup" class="connect-button" style="margin-top: 20px;">Connect</button>
+        </div>
+    </div>
+    
+    <div id="overlay"></div>
+
+    <div id="main-app-container" style="display:none;">
+        
+        <div id="sidebar">
+            <div class="logo">ULO Ai</div>
+            
+            <div class="menu-section">
+                <button class="sidebar-button" id="new-chat-button"><span>+</span> New Chat</button>
+                <button class="sidebar-button" id="history-button"><span>📖</span> Delete History</button>
+                <button class="sidebar-button" id="settings-button"><span>⚙️</span> Settings (API Key)</button>
+            </div>
+            
+            <div class="chat-list" style="margin-top: 20px;">
+                <div class="history-title">Recent Chats:</div>
+                <div class="chat-item">AI Chatbot Code with API</div>
+                <div class="chat-item">Gemini 2.5 Flash Cost Explained</div>
+            </div>
+        </div>
+
+        <div id="chat-area">
+            <div class="chat-header">
+                <button id="menu-toggle-button">☰</button> 
+                ULO Ai Chat
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                </div>
+            <img id="image-preview" class="image-preview" src="#">
+            <div class="chat-input-container">
+                <input type="file" id="image-upload" accept="image/*" style="display:none;">
+                <button class="upload-button" onclick="document.getElementById('image-upload').click()">🖼️</button>
+                <input type="text" id="user-input" class="chat-input" placeholder="अपना प्रश्न यहाँ लिखें...">
+                <button id="send-button" class="send-button">भेजें</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="settings-modal">
+        <div class="modal-content">
+            <h2>API Key Settings</h2>
+            <p>अपनी Google Gemini API Key डालें या बदलें।</p>
+            <input type="text" id="api-key-input-modal" class="api-input" 
+                   placeholder="अपनी Google Gemini API key यहाँ डालें...">
+            <button id="save-key-button" class="connect-button" style="margin-top: 20px;">Save and Reconnect</button>
+            <button id="close-modal-button" class="connect-button" style="margin-top: 10px; background-color: var(--input-dark);">Close</button>
+        </div>
+    </div>
+
+
+    <script>
+        const setupContainer = document.getElementById('setup-container');
+        const connectButtonSetup = document.getElementById('connect-button-setup');
+        const apiKeyInputSetup = document.getElementById('api-key-input-setup');
+        
+        const mainAppContainer = document.getElementById('main-app-container');
+        const chatMessages = document.getElementById('chat-messages');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const imageUpload = document.getElementById('image-upload');
+        const imagePreview = document.getElementById('image-preview');
+        
+        const sidebar = document.getElementById('sidebar');
+        const newChatButton = document.getElementById('new-chat-button');
+        const historyButton = document.getElementById('history-button');
+        const settingsButton = document.getElementById('settings-button');
+        
+        const settingsModal = document.getElementById('settings-modal');
+        const apiKeyInputModal = document.getElementById('api-key-input-modal');
+        const saveKeyButton = document.getElementById('save-key-button');
+        const closeModalButton = document.getElementById('close-modal-button');
+        
+        const menuToggleButton = document.getElementById('menu-toggle-button');
+        const overlay = document.getElementById('overlay');
+
+        const LOCAL_STORAGE_KEY = 'ulo_ai_api_key';
+        const CHAT_HISTORY_KEY = 'chatHistory';
+        
+        let API_KEY = ""; 
+        
+        // --- Model optimized for speed ---
+        const MULTIMODAL_MODEL = "gemini-2.5-flash"; 
+        const TEXT_ONLY_MODEL = "gemini-2.5-flash"; 
+        // ---------------------------------
+        
+        let chatHistory = [];
+        let uploadedImageBase64 = null;
+        let uploadedImageMimeType = null;
+
+        // --- Core Functions ---
+
+        function saveApiKey(key) {
+            localStorage.setItem(LOCAL_STORAGE_KEY, key);
+            API_KEY = key;
+        }
+
+        function saveHistory() {
+            // Only save text parts, as re-uploading images from history is too complex for this code structure.
+            const historyToSave = chatHistory.filter(msg => msg.type === 'text');
+            localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(historyToSave));
+        }
+        
+        function clearCurrentChat() {
+            chatHistory = [];
+            chatMessages.innerHTML = '';
+            localStorage.removeItem(CHAT_HISTORY_KEY);
+            addWelcomeMessage();
+        }
+
+        function loadHistory() {
+            const history = localStorage.getItem(CHAT_HISTORY_KEY);
+            if (history) {
+                chatHistory = JSON.parse(history);
+                chatMessages.innerHTML = ''; 
+                chatHistory.forEach(msg => {
+                    if (msg.type === 'text') {
+                        addMessageToUI(msg.text, msg.className, false); 
+                    }
+                });
+            } else {
+                addWelcomeMessage();
+            }
+        }
+        
+        function addWelcomeMessage() {
+            chatMessages.innerHTML = `
+                <div class="message bot-message disclaimer">
+                    यह AI स्वास्थ्य संबंधी पेशेवर सलाह नहीं देता। कृपया किसी भी चिकित्सीय समस्या के लिए डॉक्टर से सलाह लें।
+                </div>
+                <div class="message bot-message">नमस्ते! मैं **ULO Ai** हूँ। मैं Gemini **2.5 Flash** का उपयोग करता हूँ। **याद रखें: मैं चित्र बना नहीं सकता, केवल समझ सकता हूँ!** पूछें!</div>
+            `;
+        }
+        
+        // --- API Validation and Connection ---
+
+        async function attemptConnection(key) {
+            if (!key) return false;
+
+            try {
+                const API_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_ONLY_MODEL}:generateContent?key=${key}`;
+                const response = await fetch(API_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: "Test message" }] }]
+                    })
+                });
+
+                if (response.ok) {
+                    saveApiKey(key);
+                    showMainApp();
+                    return true;
+                } else {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error.message || 'Unknown API/Model error');
+                }
+            } catch (error) {
+                console.error("Connection attempt failed:", error.message);
+                return false;
+            }
+        }
+        
+        function showMainApp() {
+            setupContainer.style.display = 'none';
+            mainAppContainer.style.display = 'flex';
+            loadHistory();
+        }
+        
+        function showSetupScreen(message = "Connection failed. Please enter a valid API Key.") {
+            mainAppContainer.style.display = 'none';
+            setupContainer.style.display = 'flex';
+            apiKeyInputSetup.value = API_KEY;
+            alert(message);
+        }
+
+        // --- Event Listeners and Initial Load ---
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            let savedKey = localStorage.getItem(LOCAL_STORAGE_KEY);
+            let initialKey = savedKey || apiKeyInputSetup.value.trim(); 
+            
+            if (initialKey) {
+                apiKeyInputSetup.value = initialKey; 
+                connectButtonSetup.textContent = "Connecting...";
+                connectButtonSetup.disabled = true;
+
+                const connected = await attemptConnection(initialKey);
+                
+                if (!connected) {
+                    connectButtonSetup.textContent = "Connect";
+                    connectButtonSetup.disabled = false;
+                    setupContainer.style.display = 'flex';
+                }
+            } else {
+                setupContainer.style.display = 'flex';
+            }
+        });
+        
+        // Setup Screen Connect Button
+        connectButtonSetup.addEventListener('click', async () => {
+            const key = apiKeyInputSetup.value.trim();
+            if (!key) {
+                alert("कृपया API key डालें।");
+                return;
+            }
+            connectButtonSetup.textContent = "Connecting...";
+            connectButtonSetup.disabled = true;
+            
+            const connected = await attemptConnection(key);
+            if (!connected) {
+                connectButtonSetup.textContent = "Connect";
+                connectButtonSetup.disabled = false;
+                alert("कनेक्शन फ़ेल हो गया। कृपया अपनी API key जाँचें।");
+            }
+        });
+        
+        // --- Sidebar/Menu Toggle Logic ---
+        function toggleSidebar() {
+            const isMobile = window.innerWidth <= 768;
+            if (isMobile) {
+                sidebar.classList.toggle('open');
+                overlay.style.display = sidebar.classList.contains('open') ? 'block' : 'none';
+            }
+        }
+
+        menuToggleButton.addEventListener('click', toggleSidebar);
+        overlay.addEventListener('click', toggleSidebar); // Close on overlay click
+        
+        // Sidebar Button Handlers
+        newChatButton.addEventListener('click', () => {
+            if (confirm("क्या आप वाकई एक नई चैट शुरू करना चाहते हैं? पिछली बातचीत डिलीट हो जाएगी।")) {
+                clearCurrentChat();
+                toggleSidebar(); // Close sidebar after action
+            }
+        });
+        
+        historyButton.addEventListener('click', () => {
+            if (confirm("क्या आप वाकई सारी चैट हिस्ट्री डिलीट करना चाहते हैं?")) {
+                clearCurrentChat();
+                toggleSidebar(); // Close sidebar after action
+            }
+        });
+        
+        settingsButton.addEventListener('click', () => {
+            apiKeyInputModal.value = API_KEY;
+            settingsModal.style.display = 'flex';
+            toggleSidebar(); // Close sidebar when opening modal
+        });
+        
+        closeModalButton.addEventListener('click', () => {
+            settingsModal.style.display = 'none';
+        });
+        
+        saveKeyButton.addEventListener('click', async () => {
+            const newKey = apiKeyInputModal.value.trim();
+            if (!newKey) {
+                alert("कृपया API key डालें।");
+                return;
+            }
+            
+            saveKeyButton.textContent = "Reconnecting...";
+            saveKeyButton.disabled = true;
+            
+            const connected = await attemptConnection(newKey);
+            if (connected) {
+                settingsModal.style.display = 'none';
+                clearCurrentChat(); 
+            } else {
+                alert("नई Key के साथ कनेक्शन फ़ेल हो गया। कृपया Key जाँचें।");
+            }
+            saveKeyButton.textContent = "Save and Reconnect";
+            saveKeyButton.disabled = false;
+        });
+
+        // Image upload preview logic
+        imageUpload.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    imagePreview.src = reader.result;
+                    imagePreview.style.display = 'block';
+                    uploadedImageBase64 = reader.result.split(',')[1];
+                    uploadedImageMimeType = file.type;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        sendButton.addEventListener('click', sendMessage);
+        userInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // --- Send Message and Context Logic ---
+        
+        async function sendMessage() {
+            const userMessage = userInput.value.trim();
+            
+            if (userMessage === '' && !uploadedImageBase64) return;
+            if (!API_KEY) {
+                showSetupScreen("कृपया API Key डालें।");
+                return;
+            }
+
+            // 1. Add user message and image to UI and history
+            if (userMessage) {
+                addMessageToUI(userMessage, 'user-message');
+            }
+
+            const userContentParts = [];
+
+            if (uploadedImageBase64) {
+                addImageMessageToUI(imagePreview.src, 'user-message');
+                userContentParts.push({
+                    inlineData: {
+                        mimeType: uploadedImageMimeType,
+                        data: uploadedImageBase64
+                    }
+                });
+            }
+            
+            if (userMessage) {
+                userContentParts.push({ text: userMessage });
+                chatHistory.push({ type: 'text', text: userMessage, className: 'user-message' });
+            }
+
+
+            // 2. Save history and clean up inputs
+            userInput.value = '';
+            imagePreview.style.display = 'none';
+            imageUpload.value = '';
+            uploadedImageBase64 = null; 
+
+            // CHANGE: Updated "सोच रहा हूँ..." to "Just thinking..."
+            const botThinkingMessage = addMessageToUI("Just thinking...", 'bot-message');
+
+            // 3. Prepare the full conversation history for the API (Context Fix)
+            const contents = [];
+            
+            // Re-build the conversation history from saved text messages
+            chatHistory.forEach(msg => {
+                const role = msg.className === 'user-message' ? 'user' : 'model';
+                contents.push({ role: role, parts: [{ text: msg.text }] });
+            });
+            
+            // Remove the last user message that was added as text only, we'll replace it with the combined one.
+            if (contents.length > 0) contents.pop(); 
+            
+            // Add the final combined user entry with all parts
+            contents.push({ role: 'user', parts: userContentParts });
+            
+            const requestBody = { contents: contents };
+            
+            // 4. API Call
+            try {
+                const API_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MULTIMODAL_MODEL}:generateContent?key=${API_KEY}`;
+                const response = await fetch(API_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(`HTTP error! Status: ${response.status} - ${errorData.error.message || 'Unknown error'}`);
+                }
+
+                const data = await response.json();
+                
+                let botResponse = "क्षमा करें, मुझे इसका उत्तर नहीं मिल पाया।";
+                if (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0]) {
+                    botResponse = data.candidates[0].content.parts[0].text.trim();
+                }
+
+                // 5. Update UI and History
+                updateMessage(botThinkingMessage, botResponse);
+                
+                // Add final bot response to history
+                chatHistory.push({ type: 'text', text: botResponse, className: 'bot-message' });
+                saveHistory();
+
+            } catch (error) {
+                console.error('AI Response Error:', error);
+                // Re-add the last user message to history, since the AI failed
+                chatHistory.push({ type: 'text', text: userMessage, className: 'user-message' }); 
+                updateMessage(botThinkingMessage, "क्षमा करें, मैं अभी आपकी मदद नहीं कर पा रहा हूँ। (Error: Network or API issue)");
+            }
+        }
+
+        // --- UI/Helper Functions (kept same) ---
+
+        function speakMessage(text) {
+            if ('speechSynthesis' in window) {
+                if (window.speechSynthesis.speaking) {
+                    window.speechSynthesis.cancel();
+                    return;
+                }
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'hi-IN';
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("माफ़ कीजिए, आपका ब्राउज़र टेक्स्ट-टू-स्पीच को सपोर्ट नहीं करता।");
+            }
+        }
+
+        function addMessageToUI(text, className) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', className);
+            
+            const textSpan = document.createElement('span');
+            const formattedText = text.replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank">$1</a>');
+            textSpan.innerHTML = formattedText;
+            messageDiv.appendChild(textSpan);
+
+            // CHANGE: Only add TTS button if the text is not "Just thinking..."
+            if (className === 'bot-message' && text.trim() !== 'Just thinking...') {
+                const ttsButton = document.createElement('button');
+                ttsButton.classList.add('tts-button');
+                ttsButton.innerHTML = '🔊';
+                ttsButton.onclick = () => {
+                    const messageToSpeak = messageDiv.querySelector('span') ? messageDiv.querySelector('span').textContent : '';
+                    speakMessage(messageToSpeak);
+                };
+                messageDiv.appendChild(ttsButton);
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return messageDiv;
+        }
+
+        function addImageMessageToUI(src, className) {
+            const imageDiv = document.createElement('div');
+            imageDiv.classList.add('message', className);
+            const img = document.createElement('img');
+            img.src = src;
+            img.style.maxWidth = '100%';
+            img.style.borderRadius = '8px';
+            imageDiv.appendChild(img);
+            chatMessages.appendChild(imageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function updateMessage(messageElement, newText) {
+            messageElement.innerHTML = '';
+            
+            const textSpan = document.createElement('span');
+            const formattedText = newText.replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank">$1</a>');
+            textSpan.innerHTML = formattedText;
+            messageElement.appendChild(textSpan);
+
+            const ttsButton = document.createElement('button');
+            ttsButton.classList.add('tts-button');
+            ttsButton.innerHTML = '🔊';
+            ttsButton.onclick = () => {
+                speakMessage(newText);
+            };
+            messageElement.appendChild(ttsButton);
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+    </script>
+
+</body>
+</html>
